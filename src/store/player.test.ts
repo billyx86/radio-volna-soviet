@@ -1,6 +1,6 @@
 // window/localStorage shim lives in src/test/setup.ts (vitest setupFiles),
 // which runs before module imports.
-import { describe, expect, it, beforeEach } from "vitest";
+import { describe, expect, it, beforeEach, vi } from "vitest";
 import { STATIONS } from "../data/stations";
 import { usePlayerStore } from "./player";
 
@@ -86,5 +86,35 @@ describe("player store", () => {
     s.setPowered(true);
     expect(usePlayerStore.getState().powered).toBe(true);
     expect(usePlayerStore.getState().status).toBe("idle");
+  });
+
+  it("updates volume in memory even when localStorage.setItem throws (#19)", () => {
+    const spy = vi
+      .spyOn(window.localStorage, "setItem")
+      .mockImplementation(() => {
+        throw new DOMException("QuotaExceededError");
+      });
+    try {
+      expect(() => usePlayerStore.getState().setVolume(0.42)).not.toThrow();
+      expect(usePlayerStore.getState().volume).toBe(0.42);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("updates favorites in memory even when localStorage.setItem throws (#19)", () => {
+    const spy = vi
+      .spyOn(window.localStorage, "setItem")
+      .mockImplementation(() => {
+        throw new DOMException("QuotaExceededError");
+      });
+    try {
+      expect(() =>
+        usePlayerStore.getState().toggleFavorite("kosmos"),
+      ).not.toThrow();
+      expect(usePlayerStore.getState().favorites).toContain("kosmos");
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
