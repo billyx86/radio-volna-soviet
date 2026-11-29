@@ -34,6 +34,18 @@ function loadVolume(): number {
   }
 }
 
+// Writes are guarded too (#19): storage can be blocked (private mode,
+// cookies off, quota, partitioned iframes) and setItem then throws.
+// The in-memory store must still update, so failures are swallowed.
+function writeStorage(key: string, value: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Ignore quota / security / disabled-storage errors.
+  }
+}
+
 type PlayerState = {
   station: Station;
   status: PlayerStatus;
@@ -74,9 +86,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   setStatus: (status, errorMessage = null) => set({ status, errorMessage }),
   setVolume: (volume) => {
     const v = Math.min(1, Math.max(0, volume));
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(VOL_KEY, String(v));
-    }
+    writeStorage(VOL_KEY, String(v));
     set({ volume: v });
   },
   toggleFavorite: (id) => {
@@ -84,9 +94,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     const next = current.includes(id)
       ? current.filter((x) => x !== id)
       : [...current, id];
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(FAV_KEY, JSON.stringify(next));
-    }
+    writeStorage(FAV_KEY, JSON.stringify(next));
     set({ favorites: next });
   },
   toggleFavOnly: () => set((s) => ({ favOnly: !s.favOnly })),

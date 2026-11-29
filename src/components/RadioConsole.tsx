@@ -1,5 +1,8 @@
+import { useEffect } from "react";
 import { useAudioPlayer } from "../hooks/useAudioPlayer";
 import { usePlayerStore } from "../store/player";
+import { syncMediaSession } from "../lib/mediaSession";
+import { BASE_TITLE, formatTitle } from "../lib/title";
 import { RedStar } from "./RedStar";
 import { TuningDial } from "./TuningDial";
 import { VolumeKnob } from "./VolumeKnob";
@@ -9,11 +12,49 @@ import { StatusPanel } from "./StatusPanel";
 import { Power, Play, Pause } from "lucide-react";
 
 export function RadioConsole() {
-  const { toggle } = useAudioPlayer();
+  const { toggle, pause } = useAudioPlayer();
   const status = usePlayerStore((s) => s.status);
   const powered = usePlayerStore((s) => s.powered);
   const setPowered = usePlayerStore((s) => s.setPowered);
   const station = usePlayerStore((s) => s.station);
+
+  // Sync Media Session metadata, playback state, and action handlers (#17).
+  useEffect(() => {
+    const session =
+      typeof navigator !== "undefined" ? navigator.mediaSession : null;
+    syncMediaSession(
+      session,
+      { station, status: powered ? status : "idle" },
+      { play: toggle, pause, stop: pause },
+    );
+  }, [station, status, powered, toggle, pause]);
+
+  // Clear Media Session action handlers on unmount so a stale closure must
+  // not keep driving an unmounted player (#17).
+  useEffect(() => {
+    const session =
+      typeof navigator !== "undefined" ? navigator.mediaSession : null;
+    if (!session) return undefined;
+    return () => {
+      syncMediaSession(
+        session,
+        { station: usePlayerStore.getState().station, status: "idle" },
+        {},
+      );
+    };
+  }, []);
+
+  // Reflect the tuned station and playback state in document.title (#18).
+  useEffect(() => {
+    document.title = formatTitle(station, status, powered);
+  }, [station, status, powered]);
+
+  useEffect(
+    () => () => {
+      document.title = BASE_TITLE;
+    },
+    [],
+  );
 
   const isPlaying = status === "playing";
   const isBusy = status === "tuning" || status === "buffering";

@@ -42,6 +42,12 @@ Runs on `0.0.0.0:8080`.
 
 Status messages bilingual RU/EN. On stream failure: **СВЯЗЬ ПРЕРВАНА**.
 
+**Media keys / lock screen** — the player integrates with the Media Session
+API: OS media keys, headset buttons and the lock screen / now-playing panel
+show the tuned station and control play, pause and stop. The tab title
+tracks the dial (`▶ КОСМОС · Радио Волна` while on air), and volume and
+favourites survive a reload.
+
 Channel list is keyboard-operable: focus a channel (or the tuned one) and
 use **↑ / ↓ / Home / End** to scan the dial — selection retunes on the fly.
 
