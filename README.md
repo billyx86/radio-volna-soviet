@@ -50,6 +50,8 @@ favourites survive a reload.
 
 Channel list is keyboard-operable: focus a channel (or the tuned one) and
 use **↑ / ↓ / Home / End** to scan the dial — selection retunes on the fly.
+Animations and transitions respect the OS `prefers-reduced-motion: reduce`
+preference (indicators stay visible without pulsing).
 
 ## Development
 
