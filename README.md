@@ -44,7 +44,8 @@ Status messages bilingual RU/EN. On stream failure: **СВЯЗЬ ПРЕРВАН�
 
 **Media keys / lock screen** — the player integrates with the Media Session
 API: OS media keys, headset buttons and the lock screen / now-playing panel
-show the tuned station and control play, pause and stop. The tab title
+show the tuned station (with artwork resolved to an absolute URL against the
+document) and control play, pause and stop. The tab title
 tracks the dial (`▶ КОСМОС · Радио Волна` while on air), and volume and
 favourites survive a reload.
 

@@ -4,10 +4,33 @@ import type { PlayerStatus } from "../store/player";
 import {
   buildMetadata,
   playbackStateFor,
+  resolveArtworkUrl,
   syncMediaSession,
   type MediaMetadataInit,
   type MediaSessionLike,
 } from "./mediaSession";
+
+describe("resolveArtworkUrl", () => {
+  it("resolves a relative artwork filename against an explicit sub-path base URL", () => {
+    expect(
+      resolveArtworkUrl("og-image.png", "https://radio.example.com/app/"),
+    ).toBe("https://radio.example.com/app/og-image.png");
+  });
+
+  it("returns an already-absolute URL unchanged", () => {
+    expect(
+      resolveArtworkUrl(
+        "https://cdn.example.com/art/cover.png",
+        "https://radio.example.com/app/",
+      ),
+    ).toBe("https://cdn.example.com/art/cover.png");
+  });
+
+  it("returns the relative URL unchanged when baseUrl and location are absent", () => {
+    expect(globalThis.location).toBeUndefined();
+    expect(resolveArtworkUrl("og-image.png")).toBe("og-image.png");
+  });
+});
 
 describe("buildMetadata", () => {
   it("formats title, artist, album, and default artwork for a station", () => {
@@ -178,5 +201,59 @@ describe("syncMediaSession", () => {
     expect(setActionHandler).toHaveBeenCalledWith("play", onPlay);
     expect(setActionHandler).toHaveBeenCalledWith("pause", onPause);
     expect(setActionHandler).toHaveBeenCalledWith("stop", onPause);
+  });
+
+  it("resolves artwork src to an absolute URL when state.baseUrl is provided", () => {
+    const station = STATIONS[0]!;
+    const session: MediaSessionLike = {
+      metadata: null,
+      playbackState: "none",
+      setActionHandler: vi.fn(),
+    };
+    const factory = vi.fn((init: MediaMetadataInit) => init);
+
+    syncMediaSession(
+      session,
+      {
+        station,
+        status: "playing",
+        baseUrl: "https://radio.example.com/app/",
+      },
+      {},
+      factory,
+    );
+
+    expect(factory).toHaveBeenCalledTimes(1);
+    const passed = factory.mock.calls[0]?.[0];
+    expect(passed?.artwork).toEqual([
+      {
+        src: "https://radio.example.com/app/og-image.png",
+        sizes: "1200x630",
+        type: "image/png",
+      },
+    ]);
+  });
+
+  it("leaves artwork src relative when neither state.baseUrl nor location is available", () => {
+    expect(globalThis.location).toBeUndefined();
+    const station = STATIONS[0]!;
+    const session: MediaSessionLike = {
+      metadata: null,
+      playbackState: "none",
+      setActionHandler: vi.fn(),
+    };
+    const factory = vi.fn((init: MediaMetadataInit) => init);
+
+    syncMediaSession(session, { station, status: "playing" }, {}, factory);
+
+    expect(factory).toHaveBeenCalledTimes(1);
+    const passed = factory.mock.calls[0]?.[0];
+    expect(passed?.artwork).toEqual([
+      {
+        src: "og-image.png",
+        sizes: "1200x630",
+        type: "image/png",
+      },
+    ]);
   });
 });
