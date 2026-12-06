@@ -26,6 +26,16 @@ export type MediaSessionHandlers = Partial<Record<MediaSessionAction, () => void
 
 const SESSION_ACTIONS: readonly MediaSessionAction[] = ["play", "pause", "stop"];
 
+export function resolveArtworkUrl(url: string, baseUrl?: string): string {
+  const base = baseUrl ?? globalThis.location?.href;
+  if (!base) return url;
+  try {
+    return new URL(url, base).href;
+  } catch {
+    return url;
+  }
+}
+
 export function buildMetadata(
   station: Station,
   artworkUrl = "og-image.png",
@@ -56,7 +66,7 @@ export function playbackStateFor(
 
 export function syncMediaSession(
   session: MediaSessionLike | null | undefined,
-  state: { station: Station; status: PlayerStatus },
+  state: { station: Station; status: PlayerStatus; baseUrl?: string },
   handlers: MediaSessionHandlers,
   metadataFactory: (init: MediaMetadataInit) => unknown = (init) =>
     new MediaMetadata(init),
@@ -66,7 +76,15 @@ export function syncMediaSession(
   // Each step has its own try/catch (#17) so a partially-implemented
   // browser Media Session API cannot abort the remaining updates.
   try {
-    session.metadata = metadataFactory(buildMetadata(state.station));
+    const metadata = buildMetadata(state.station);
+    const resolvedMetadata: MediaMetadataInit = {
+      ...metadata,
+      artwork: metadata.artwork.map((entry) => ({
+        ...entry,
+        src: resolveArtworkUrl(entry.src, state.baseUrl),
+      })),
+    };
+    session.metadata = metadataFactory(resolvedMetadata);
   } catch {
     // Ignore missing MediaMetadata constructor or unsupported metadata assignment.
   }
