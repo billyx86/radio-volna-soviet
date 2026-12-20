@@ -6,9 +6,11 @@
  * `environment: "node"` for all pure unit tests.
  */
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { STATIONS } from "../data/stations";
+import { BASE_TITLE } from "../lib/title";
 import { usePlayerStore } from "../store/player";
+import { RadioConsole } from "./RadioConsole";
 import { RedStar } from "./RedStar";
 import { StationList } from "./StationList";
 import { StatusPanel } from "./StatusPanel";
@@ -180,5 +182,34 @@ describe("StationList", () => {
     expect(favButtons.length).toBeGreaterThan(0);
     fireEvent.click(favButtons[0]!);
     expect(usePlayerStore.getState().favorites).toContain(STATIONS[0]!.id);
+  });
+});
+
+describe("RadioConsole", () => {
+  it("renders without throwing under jsdom, syncs document.title, and toggles power", () => {
+    const pauseSpy = vi
+      .spyOn(HTMLMediaElement.prototype, "pause")
+      .mockImplementation(() => {});
+    try {
+      usePlayerStore.getState().setPowered(true);
+      usePlayerStore.getState().setStatus("idle");
+
+      const { unmount } = render(<RadioConsole />);
+
+      expect(screen.getByRole("heading", { name: "Радио Волна" })).not.toBeNull();
+      expect(screen.getByRole("status")).not.toBeNull();
+      expect(document.title).toContain(BASE_TITLE);
+
+      // Clicking the power button toggles powered state cleanly without crashing.
+      const powerBtn = screen.getByRole("button", { name: "Выключить" });
+      fireEvent.click(powerBtn);
+      expect(usePlayerStore.getState().powered).toBe(false);
+      expect(screen.getByRole("button", { name: "Включить" })).not.toBeNull();
+
+      unmount();
+      expect(document.title).toBe(BASE_TITLE);
+    } finally {
+      pauseSpy.mockRestore();
+    }
   });
 });
