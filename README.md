@@ -67,6 +67,25 @@ npm run build       # typecheck + vite build
 Lint, typecheck, tests, the stations sync check, and the production build
 all run in CI and gate every pull request.
 
+### Testing
+
+`npm test` runs the full Vitest suite. `vite.config.ts` keeps the default
+`environment: "node"` for fast pure unit tests (store, station data, VU PRNG,
+keyboard navigation, Media Session, tab title, OG metadata, and the
+`radio.html` gates).
+
+React component smoke tests live in `src/components/components.test.tsx` and
+opt into a DOM per-file via the `// @vitest-environment jsdom` pragma (using
+`@testing-library/react` and `jsdom`). They cover every UI component:
+`RedStar`, `TuningDial`, `VolumeKnob`, `VUMeter`, `StatusPanel`,
+`StationList`, and `RadioConsole`.
+
+**Known test gap (follow-up):** `src/hooks/useAudioPlayer.ts` (213 lines)
+still has no dedicated unit tests today. Exercising its playback lifecycle
+(HTML5 `Audio` buffering/events, retune race cancellation, and Web Audio
+`AudioContext` / `AnalyserNode` setup + rAF VU loop) requires dedicated
+browser `Audio` / Web Audio mocks and is tracked separately as a follow-up.
+
 ### Station data
 
 `src/data/stations.ts` is the single source of truth. The standalone
@@ -82,7 +101,7 @@ CI fails if the two ever drift (`npm run sync:stations:check`).
 The standalone file's other hand-maintained code is gated too:
 
 ```bash
-npm run check:radio:html   # node --check on radio.html's inline <script>
+npm run check:radio:html   # node --check on every inline <script> in radio.html (classic + module)
 ```
 
 and the vitest suite (`npm test`) includes a parity test that extracts
